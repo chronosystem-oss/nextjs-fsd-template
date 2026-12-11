@@ -6,6 +6,8 @@ Web の製品を毎回同じ形で始める Next.js の雛形です。
 [Feature-Sliced Design](https://feature-sliced.design/) の層を
 [eslint-plugin-boundaries](https://www.jsboundaries.dev/) と試験で最初の commit から守ります。
 
+![見本のタスクの画面](docs/images/tasks-ja.png)
+
 ## 技術
 
 Next.js 16（App Router）・React 19・TypeScript（strict）・next-intl（英語・日本語）・TanStack Query・zod・
