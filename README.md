@@ -6,6 +6,8 @@ A Next.js template that starts every web product with the same architecture:
 [Feature-Sliced Design](https://feature-sliced.design/) layers, enforced by
 [eslint-plugin-boundaries](https://www.jsboundaries.dev/) and tests from the first commit.
 
+![The sample tasks screen](docs/images/tasks-en.png)
+
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript (strict) · next-intl (en, ja) · TanStack Query · zod ·
