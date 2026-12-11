@@ -19,12 +19,15 @@
       "empty": "Enter a title.",
       "too-long": "Use {max} characters or fewer.",
       "offline": "You’re offline. Check your connection and try again.",
-      "failed": "Something went wrong. Try again."
+      "failed": "Something went wrong. Try again.",
+      "timeout": "The server didn’t respond in time. Try again."
     },
     "count": "{count, plural, one {# task} other {# tasks}}",
     "loading": "Loading tasks",
     "loadHint": "The server didn’t respond. Your tasks are safe.",
     "offline": "You’re offline",
-    "offlineHint": "Check your connection and try again."
+    "offlineHint": "Check your connection and try again.",
+    "timeout": "The server is taking too long",
+    "timeoutHint": "It didn’t respond in time. Try again in a moment."
   }
 }

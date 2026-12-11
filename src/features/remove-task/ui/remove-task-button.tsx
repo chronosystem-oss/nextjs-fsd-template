@@ -8,21 +8,25 @@ import { toast } from 'sonner'
 import { taskKeys, type Task } from '@/entities/task'
 import { Button, TrashIcon } from '@/shared/ui'
 
-import { httpTaskRemover } from '../api/http-task-remover'
+import { useTaskRemover } from './port'
 import { removeTask, undoRemove } from '../model/remove-task'
 
 export function RemoveTaskButton({ task }: { task: Task }) {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
+  const remover = useTaskRemover()
   const [pending, setPending] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all })
 
   async function onClick() {
     setPending(true)
-    const result = await removeTask(httpTaskRemover, task)
+    // A write outlives the row (like applicationScope): a search that hides the row must not undo the click.
+    const result = await removeTask(remover, task)
     if (!result.ok) {
       setPending(false)
-      return void toast.error(t(`errors.${result.error}`))
+      // Nothing cancels this write, so `cancelled` has no copy to show.
+      if (result.error !== 'cancelled') toast.error(t(`errors.${result.error}`))
+      return
     }
     // Stay pending until the row is gone, so a second click cannot send a second DELETE.
     await refresh()
@@ -30,8 +34,8 @@ export function RemoveTaskButton({ task }: { task: Task }) {
       action: {
         label: t('undo'),
         onClick: async () => {
-          const restored = await undoRemove(httpTaskRemover, task)
-          if (!restored.ok) toast.error(t(`errors.${restored.error}`))
+          const restored = await undoRemove(remover, task)
+          if (!restored.ok && restored.error !== 'cancelled') toast.error(t(`errors.${restored.error}`))
           await refresh()
         },
       },

@@ -6,10 +6,9 @@ import { useRef, useState } from 'react'
 
 import { taskKeys } from '@/entities/task'
 import { AddTaskForm } from '@/features/add-task'
-import type { ApiError } from '@/shared/api'
 import { SearchIcon } from '@/shared/ui'
 
-import { fetchTasks } from '../api/list-tasks'
+import { useTaskReader } from './port'
 import { toListView } from '../model/view'
 import { ListBody } from './list-body'
 
@@ -17,8 +16,17 @@ export function TaskList() {
   const t = useTranslations('tasks')
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
-  const tasks = useQuery({ queryKey: taskKeys.all, queryFn: fetchTasks })
-  const view = toListView(tasks.data, tasks.error as ApiError | null, query)
+  const reader = useTaskReader()
+  const tasks = useQuery({
+    queryKey: taskKeys.all,
+    // TanStack Query expects a throw; the thrown value is the typed ApiError.
+    queryFn: async ({ signal }) => {
+      const result = await reader.list(signal)
+      if (!result.ok) throw result.error
+      return result.value
+    },
+  })
+  const view = toListView(tasks.data, tasks.error, query)
   // The count is the stored total; it stays put while a search narrows the rows.
   const total = view.kind === 'loading' || view.kind === 'failed' ? null : (tasks.data?.length ?? null)
 

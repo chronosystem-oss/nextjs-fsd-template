@@ -13,6 +13,8 @@ export default defineConfig({
     command: `pnpm build && PORT=${PORT} pnpm start`,
     url: `http://localhost:${PORT}/en/tasks`,
     reuseExistingServer: false,
+    // A short request timeout lets the timeout state appear within the default expect timeout.
+    env: { NEXT_PUBLIC_REQUEST_TIMEOUT_MS: '2000' },
     timeout: 180_000,
   },
 })

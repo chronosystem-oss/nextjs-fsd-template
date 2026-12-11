@@ -1,23 +1,40 @@
 import type { z } from 'zod'
 
+import { REQUEST_TIMEOUT_MS } from '@/shared/config'
 import { err, ok, type Result } from '@/shared/lib'
 
 export type ApiError =
-  { kind: 'offline' } | { kind: 'http'; status: number } | { kind: 'invalid-response'; issues: string[] }
+  | { kind: 'offline' }
+  | { kind: 'timeout' }
+  | { kind: 'cancelled' }
+  | { kind: 'http'; status: number }
+  | { kind: 'invalid-response'; issues: string[] }
+
+export type RequestOptions = Omit<RequestInit, 'signal'> & {
+  // The caller's scope: aborting it cancels the request, like cancelling a coroutine's Job.
+  signal?: AbortSignal
+  timeoutMs?: number
+}
 
 // Every response is parsed at the edge, so callers only ever see validated types.
 export async function requestJson<S extends z.ZodType>(
   input: string,
   schema: S,
-  init: RequestInit = {},
+  { signal, timeoutMs = REQUEST_TIMEOUT_MS, ...init }: RequestOptions = {},
 ): Promise<Result<z.infer<S>, ApiError>> {
+  const timeout = AbortSignal.timeout(timeoutMs)
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+  // Cancellation wins over timeout: a caller that left does not care that the server was slow.
+  const failure = (): ApiError =>
+    signal?.aborted ? { kind: 'cancelled' } : timeout.aborted ? { kind: 'timeout' } : { kind: 'offline' }
+
   let response: Response
   try {
     const headers = new Headers(init.headers)
     if (!headers.has('content-type')) headers.set('content-type', 'application/json')
-    response = await fetch(input, { ...init, headers })
+    response = await fetch(input, { ...init, headers, signal: combined })
   } catch {
-    return err({ kind: 'offline' })
+    return err(failure())
   }
   if (!response.ok) return err({ kind: 'http', status: response.status })
   if (response.status === 204) return parse(schema, undefined)
@@ -25,7 +42,7 @@ export async function requestJson<S extends z.ZodType>(
   try {
     body = await response.json()
   } catch {
-    return err({ kind: 'invalid-response', issues: ['body is not JSON'] })
+    return err(combined.aborted ? failure() : { kind: 'invalid-response', issues: ['body is not JSON'] })
   }
   return parse(schema, body)
 }

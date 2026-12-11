@@ -8,13 +8,14 @@ import { toast } from 'sonner'
 import { taskKeys, TITLE_MAX_LENGTH } from '@/entities/task'
 import { AlertIcon, Button } from '@/shared/ui'
 
-import { httpTaskCreator } from '../api/http-task-creator'
 import { addTask } from '../model/add-task'
 import { formReducer, initialForm } from '../model/form'
+import { useTaskCreator } from './port'
 
 export function AddTaskForm() {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
+  const creator = useTaskCreator()
   const [state, dispatch] = useReducer(formReducer, initialForm)
   const errorId = useId()
   const error = state.kind === 'editing' ? state.error : null
@@ -23,7 +24,8 @@ export function AddTaskForm() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     dispatch({ type: 'submitted' })
-    const result = await addTask(httpTaskCreator, state.title)
+    // A write outlives the form (like applicationScope): leaving the page must not drop the task.
+    const result = await addTask(creator, state.title)
     if (!result.ok) return dispatch({ type: 'failed', error: result.error })
     await queryClient.invalidateQueries({ queryKey: taskKeys.all })
     dispatch({ type: 'saved' })
@@ -52,7 +54,9 @@ export function AddTaskForm() {
       {error && (
         <p id={errorId} role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
           <AlertIcon />
-          {t(`errors.${error.reason}`, { max: TITLE_MAX_LENGTH })}
+          {error.kind === 'invalid'
+            ? t(`errors.${error.reason}`, { max: TITLE_MAX_LENGTH })
+            : error.reason !== 'cancelled' && t(`errors.${error.reason}`)}
         </p>
       )}
     </form>

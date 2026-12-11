@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Task } from '@/entities/task'
+import { TaskSchema, type Task } from '@/entities/task'
 import { err, ok } from '@/shared/lib'
 
 import { removeTask, undoRemove, type TaskRemover } from './remove-task'
 
-const task: Task = { id: 't1', title: 'Ship', done: false, createdAt: '2026-12-11T00:00:00.000Z' }
+const task = TaskSchema.parse({ id: 't1', title: 'Ship', createdAt: '2026-12-11T00:00:00.000Z' })
 
 const fakeRemover = (online: boolean): TaskRemover & { store: Map<string, Task> } => {
   const store = new Map([[task.id, task]])
@@ -23,6 +23,20 @@ const fakeRemover = (online: boolean): TaskRemover & { store: Map<string, Task> 
     },
   }
 }
+
+describe('signals', () => {
+  it('ties remove to the caller and leaves undo to the request timeout', async () => {
+    const seen: { remove?: AbortSignal | undefined; restore?: AbortSignal | undefined } = {}
+    const port: TaskRemover = {
+      remove: async (_id, signal) => ((seen.remove = signal), ok(undefined)),
+      restore: async (t, signal) => ((seen.restore = signal), ok(t)),
+    }
+    const scope = new AbortController()
+    await removeTask(port, task, scope.signal)
+    await undoRemove(port, task)
+    expect(seen).toEqual({ remove: scope.signal, restore: undefined })
+  })
+})
 
 describe('removeTask', () => {
   it('removes and then restores the same task on undo', async () => {

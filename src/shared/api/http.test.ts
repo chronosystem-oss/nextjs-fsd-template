@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -33,6 +33,28 @@ describe('requestJson', () => {
   it('reports a network failure as offline', async () => {
     server.use(http.get(URL, () => HttpResponse.error()))
     expect(await requestJson(URL, Thing)).toEqual({ ok: false, error: { kind: 'offline' } })
+  })
+
+  it('gives up after the timeout', async () => {
+    server.use(http.get(URL, async () => (await delay('infinite'), HttpResponse.json({ id: 'a' }))))
+    expect(await requestJson(URL, Thing, { timeoutMs: 50 })).toEqual({ ok: false, error: { kind: 'timeout' } })
+  })
+
+  it('reports cancelled when the caller aborts', async () => {
+    server.use(http.get(URL, async () => (await delay('infinite'), HttpResponse.json({ id: 'a' }))))
+    const scope = new AbortController()
+    const pending = requestJson(URL, Thing, { signal: scope.signal })
+    scope.abort()
+    expect(await pending).toEqual({ ok: false, error: { kind: 'cancelled' } })
+  })
+
+  it('reports cancelled for a signal aborted before the request starts', async () => {
+    const scope = new AbortController()
+    scope.abort()
+    expect(await requestJson(URL, Thing, { signal: scope.signal, timeoutMs: 1 })).toEqual({
+      ok: false,
+      error: { kind: 'cancelled' },
+    })
   })
 
   it('accepts 204 for an empty schema', async () => {

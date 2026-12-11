@@ -2,9 +2,14 @@ import 'server-only'
 
 import { z } from 'zod'
 
-import { parseTitle, TaskSchema, type Task } from '@/entities/task'
+import { assertNever, randomIds, systemClock } from '@/shared/lib'
 
-import { taskStore } from './task-store'
+import { createTaskService, type CreateError, type RemoveError, type RestoreError } from './use-cases/task-service'
+import { answer } from './answer'
+import { memoryTaskStore } from './task-store'
+
+// HTTP adapter: parses requests, calls the use case, maps each result to a status code.
+const service = createTaskService({ store: memoryTaskStore, clock: systemClock, ids: randomIds })
 
 const CreateBody = z.object({ title: z.string() })
 type Params = { params: Promise<{ id: string }> }
@@ -19,29 +24,44 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-export function listTasksRoute() {
-  return Response.json(taskStore.list())
+function statusOf(error: CreateError | RestoreError | RemoveError): number {
+  switch (error.kind) {
+    case 'invalid-title':
+      return 422
+    case 'invalid-id':
+    case 'invalid-task':
+    case 'id-mismatch':
+      return 400
+    case 'not-found':
+      return 404
+    default:
+      return assertNever(error)
+  }
 }
 
-export async function createTaskRoute(request: Request) {
+const fail = (error: CreateError | RestoreError | RemoveError) =>
+  problem(statusOf(error), 'reason' in error ? error.reason : error.kind)
+
+export const listTasksRoute = (request: Request) =>
+  answer(request, async () => Response.json(await service.list(request.signal)))
+
+export const createTaskRoute = (request: Request) => answer(request, () => createTask(request))
+
+async function createTask(request: Request) {
   const body = CreateBody.safeParse(await readJson(request))
   if (!body.success) return problem(400, 'title is required')
-  const title = parseTitle(body.data.title)
-  if (!title.ok) return problem(422, title.error)
-  const task: Task = { id: crypto.randomUUID(), title: title.value, done: false, createdAt: new Date().toISOString() }
-  taskStore.put(task)
-  return Response.json(task, { status: 201 })
+  const result = await service.create(body.data.title, request.signal)
+  return result.ok ? Response.json(result.value, { status: 201 }) : fail(result.error)
 }
 
-export async function restoreTaskRoute(request: Request, { params }: Params) {
-  const { id } = await params
-  const task = TaskSchema.safeParse(await readJson(request))
-  if (!task.success || task.data.id !== id) return problem(400, 'invalid task')
-  taskStore.put(task.data)
-  return Response.json(task.data)
-}
+export const restoreTaskRoute = (request: Request, { params }: Params) =>
+  answer(request, async () => {
+    const result = await service.restore((await params).id, await readJson(request), request.signal)
+    return result.ok ? Response.json(result.value) : fail(result.error)
+  })
 
-export async function deleteTaskRoute(_request: Request, { params }: Params) {
-  const { id } = await params
-  return taskStore.remove(id) ? new Response(null, { status: 204 }) : problem(404, 'not found')
-}
+export const deleteTaskRoute = (request: Request, { params }: Params) =>
+  answer(request, async () => {
+    const result = await service.remove((await params).id, request.signal)
+    return result.ok ? new Response(null, { status: 204 }) : fail(result.error)
+  })

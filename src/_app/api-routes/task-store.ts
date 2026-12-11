@@ -1,12 +1,23 @@
 import 'server-only'
 
-import type { Task } from '@/entities/task'
+import type { Task, TaskId } from '@/entities/task'
 
-// In-memory store for the sample. Replace with a real adapter per product.
-const tasks = new Map<string, Task>()
+import type { TaskStore } from './use-cases/task-service'
 
-export const taskStore = {
-  list: () => [...tasks.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-  put: (task: Task) => void tasks.set(task.id, task),
-  remove: (id: string) => tasks.delete(id),
+// In-memory adapter for the sample. Replace with a real database adapter per product.
+const tasks = new Map<TaskId, Task>()
+
+export const memoryTaskStore: TaskStore = {
+  list: async (signal) => {
+    signal?.throwIfAborted()
+    return [...tasks.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  },
+  put: async (task, signal) => {
+    signal?.throwIfAborted()
+    tasks.set(task.id, task)
+  },
+  remove: async (id, signal) => {
+    signal?.throwIfAborted()
+    return tasks.delete(id)
+  },
 }
