@@ -56,6 +56,9 @@ function prepare() {
   assertCleanMain()
   if (run('git', ['tag', '--list', tagOf(version)])) fail(`${tagOf(version)} already exists`)
 
+  // Checks first, so a failure leaves main untouched instead of a half-made release branch.
+  runChecks({ e2e: false })
+
   const branch = branchOf(version)
   change('branch', 'git', ['switch', '-c', branch])
   if (!dryRun) {
@@ -63,7 +66,6 @@ function prepare() {
     writeFileSync('package.json', `${JSON.stringify({ ...pkg, version }, null, 2)}\n`)
   }
   console.log(`${dryRun ? '[dry run] would set' : '→ set'} package.json version ${current} → ${version}`)
-  runChecks({ e2e: false })
   change('commit', 'git', ['commit', '--quiet', '-am', `Release ${version}`])
   change('push', 'git', ['push', '-u', 'origin', branch])
   const body = `Bumps the version to ${version}. After merging, run \`pnpm release publish\` on main.`
