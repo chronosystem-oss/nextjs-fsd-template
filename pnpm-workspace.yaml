@@ -1,0 +1,5 @@
+# next-intl pulls these in for its message extractor, which this template does not use
+allowBuilds:
+  '@parcel/watcher': false
+  '@swc/core': false
+  sharp: false

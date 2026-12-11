@@ -1,0 +1,43 @@
+# nextjs-fsd-template
+
+[English](README.md)
+
+Web の製品を毎回同じ形で始める Next.js の雛形です。
+[Feature-Sliced Design](https://feature-sliced.design/) の層を
+[eslint-plugin-boundaries](https://www.jsboundaries.dev/) と試験で最初の commit から守ります。
+
+## 技術
+
+Next.js 16（App Router）・React 19・TypeScript（strict）・next-intl（英語・日本語）・TanStack Query・zod・
+Tailwind CSS・Vitest・MSW・Playwright（Chromium・WebKit）・pnpm
+
+## 置き場
+
+```text
+app/            Next.js の route だけ。src/_pages か src/_app から re-export する
+proxy.ts        言語の振り分け（Next.js 16 の proxy）
+src/_app/       app 層: providers・i18n・global の style・API の route handler
+src/_pages/     pages 層（_ を付けて Next.js の Pages Router と見なされないようにする）
+src/widgets/    画面の大きな塊
+src/features/   利用者の操作: use case（model）・adapter（api）・UI
+src/entities/   業務の規則・型・schema
+src/shared/     UI の部品・HTTP・utils・設定
+```
+
+import は上から下への一方向だけ。slice の外からは `index.ts`（サーバーにだけ置く物は `index.server.ts`）だけを読めます。
+関所・データの流れ・試験・版は [docs/architecture.ja.md](docs/architecture.ja.md) にあります。
+
+## コマンド
+
+```sh
+pnpm install
+pnpm dev        # http://localhost:3500/en/tasks
+pnpm check      # format・lint・typecheck・単体の試験・関所の試験・行数の上限
+pnpm e2e        # build・起動・Playwright
+```
+
+PR の前に `pnpm check` を流します（UI を変えたときは `pnpm e2e` も）。
+
+## ライセンス
+
+[Apache License, Version 2.0](LICENSE-APACHE) と [MIT license](LICENSE-MIT) のどちらかを選んで使えます。

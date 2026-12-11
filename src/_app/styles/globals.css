@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+/* Tokens from the approved sample-screen design: neutral grays, one blue accent. */
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, 'Helvetica Neue', 'Hiragino Sans', system-ui, sans-serif;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  /* 4.5:1 on both white and the search fill: placeholders are the only visible label there. */
+  --color-subtle: #6a6a6f;
+  --color-canvas: #f5f5f7;
+  --color-fill: #eeeef0;
+  --color-line: #e8e8ed;
+  --color-field: #d2d2d7;
+  --color-accent: #0071e3;
+  --color-accent-hover: #0058b0;
+  --color-accent-soft: #4d9ced;
+  --color-accent-on-dark: #64b5ff;
+  --color-danger: #d70015;
+  --color-success: #30d158;
+}

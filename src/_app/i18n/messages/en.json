@@ -1,0 +1,30 @@
+{
+  "tasks": {
+    "title": "Tasks",
+    "add": "Add",
+    "adding": "Adding…",
+    "newTask": "New task",
+    "search": "Search tasks",
+    "remove": "Delete",
+    "removed": "Task deleted",
+    "undo": "Undo",
+    "saved": "Task added",
+    "empty": "No tasks yet",
+    "emptyHint": "Add your first task above.",
+    "noMatch": "No tasks match “{query}”",
+    "clearSearch": "Clear search",
+    "loadFailed": "Couldn’t load tasks",
+    "retry": "Try again",
+    "errors": {
+      "empty": "Enter a title.",
+      "too-long": "Use {max} characters or fewer.",
+      "offline": "You’re offline. Check your connection and try again.",
+      "failed": "Something went wrong. Try again."
+    },
+    "count": "{count, plural, one {# task} other {# tasks}}",
+    "loading": "Loading tasks",
+    "loadHint": "The server didn’t respond. Your tasks are safe.",
+    "offline": "You’re offline",
+    "offlineHint": "Check your connection and try again."
+  }
+}
