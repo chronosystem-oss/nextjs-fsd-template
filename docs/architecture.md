@@ -140,6 +140,7 @@ Async code follows the same ideas as Kotlin coroutines.
 - A cancelled request shows nothing: the caller has left. A cancelled list refetch keeps the data on screen.
 - A timeout is shown at once with Try again. Only HTTP 5xx is retried automatically, once (`shouldRetry`).
 - New `ApiError` kinds are type errors at every `switch` until they are handled.
+- `src/_app/ports.test.ts` checks with `EveryMethodTakesSignal` that every async port accepts a signal. A port added without one fails `pnpm typecheck`.
 
 ## Tests
 

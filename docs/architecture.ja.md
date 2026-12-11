@@ -139,6 +139,7 @@ flowchart LR
 - 取り消した要求は何も出さない（呼んだ側はもう居ない）。一覧の取り直しを取り消してもデータは残す
 - 時間切れはすぐ「やり直す」付きで出す。自動のやり直しは HTTP の 5xx を 1 回だけ（`shouldRetry`）
 - `ApiError` に種類を足すと 扱うまで全部の `switch` が型の誤りになる
+- `src/_app/ports.test.ts` が `EveryMethodTakesSignal` で 非同期の port が全部 `signal` を受けることを確かめる。`signal` の無い port を足すと `pnpm typecheck` が落ちる
 
 ## 試験
 
