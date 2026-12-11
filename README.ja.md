@@ -41,6 +41,18 @@ pnpm e2e        # build・起動・Playwright
 
 PR の前に `pnpm check` を流します（UI を変えたときは `pnpm e2e` も）。
 
+## リリース
+
+main は PR でしか変えないので 2 段で出します。
+
+```sh
+pnpm release prepare 0.2.0   # main で: release/v0.2.0 の枝で版を上げ pnpm check を流し PR を作る
+pnpm release publish         # merge 後の main で: pnpm check と pnpm e2e を流し tag v0.2.0 と GitHub Release を作る
+```
+
+Release の本文には 前の tag から merge した PR の一覧と試験の件数が入ります。
+`--dry-run` を付けると 試験だけ流し 何をするかを表示して何も変えません。
+
 ## ライセンス
 
 [Apache License, Version 2.0](LICENSE-APACHE) と [MIT license](LICENSE-MIT) のどちらかを選んで使えます。

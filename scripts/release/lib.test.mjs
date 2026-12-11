@@ -73,6 +73,16 @@ describe('buildNotes', () => {
     expect(notes).toContain('| 22 passed |')
   })
 
+  it('leaves out the version bump PR', () => {
+    const merges = [
+      { number: 4, title: 'Release 0.2.0' },
+      { number: 3, title: 'Add a release script' },
+    ]
+    const notes = buildNotes({ version: '0.2.0', previousTag: 'v0.1.0', merges, tests, repoUrl: 'u' })
+    expect(notes).not.toContain('#4')
+    expect(notes).toContain('(#3)')
+  })
+
   it('says so when nothing was merged and there is no previous tag', () => {
     const notes = buildNotes({ version: '0.1.0', previousTag: null, merges: [], tests, repoUrl: 'u' })
     expect(notes).toContain('No pull requests merged')

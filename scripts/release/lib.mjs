@@ -44,8 +44,10 @@ export function summarizeTests(checkOutput, e2eOutput) {
 }
 
 export function buildNotes({ version, previousTag, merges, tests, repoUrl }) {
-  const changes = merges.length
-    ? merges.map(({ number, title }) => `- ${title} (#${number})`).join('\n')
+  // The version bump PR from `release prepare` is not a change worth listing.
+  const listed = merges.filter(({ title }) => !/^Release \d+\.\d+\.\d+$/.test(title))
+  const changes = listed.length
+    ? listed.map(({ number, title }) => `- ${title} (#${number})`).join('\n')
     : '- No pull requests merged since the previous release'
   const compare = previousTag ? `\n\nFull diff: ${repoUrl}/compare/${previousTag}...${tagOf(version)}` : ''
   return `## Changes

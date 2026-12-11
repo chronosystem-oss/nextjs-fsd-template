@@ -21,7 +21,8 @@ function run(command, args, { tee = false } = {}) {
 
 // Steps that change the repository or GitHub; skipped in a dry run.
 function change(label, command, args) {
-  console.log(`${dryRun ? '[dry run] would run' : '→'} ${label}: ${command} ${args.join(' ')}`)
+  const shown = args.map((arg) => (arg.includes('\n') ? '<notes>' : arg)).join(' ')
+  console.log(`${dryRun ? '[dry run] would run' : '→'} ${label}: ${command} ${shown}`)
   return dryRun ? '' : run(command, args)
 }
 
