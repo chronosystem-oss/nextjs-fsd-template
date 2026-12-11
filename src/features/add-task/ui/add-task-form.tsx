@@ -6,7 +6,7 @@ import { useId, useReducer, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { taskKeys, TITLE_MAX_LENGTH } from '@/entities/task'
-import { AlertIcon, Button } from '@/shared/ui'
+import { AlertIcon, Button, useLifecycleSignal } from '@/shared/ui'
 
 import { addTask } from '../model/add-task'
 import { formReducer, initialForm } from '../model/form'
@@ -16,6 +16,7 @@ export function AddTaskForm() {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
   const creator = useTaskCreator()
+  const lifecycle = useLifecycleSignal()
   const [state, dispatch] = useReducer(formReducer, initialForm)
   const errorId = useId()
   const error = state.kind === 'editing' ? state.error : null
@@ -24,8 +25,12 @@ export function AddTaskForm() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     dispatch({ type: 'submitted' })
-    const result = await addTask(creator, state.title)
-    if (!result.ok) return dispatch({ type: 'failed', error: result.error })
+    const result = await addTask(creator, state.title, lifecycle())
+    if (!result.ok) {
+      // The form is gone: there is nobody to tell.
+      if (result.error.kind === 'save' && result.error.reason === 'cancelled') return
+      return dispatch({ type: 'failed', error: result.error })
+    }
     await queryClient.invalidateQueries({ queryKey: taskKeys.all })
     dispatch({ type: 'saved' })
     toast.success(t('saved'))
@@ -53,7 +58,9 @@ export function AddTaskForm() {
       {error && (
         <p id={errorId} role="alert" className="flex items-center gap-1.5 text-[13px] text-danger">
           <AlertIcon />
-          {t(`errors.${error.reason}`, { max: TITLE_MAX_LENGTH })}
+          {error.kind === 'invalid'
+            ? t(`errors.${error.reason}`, { max: TITLE_MAX_LENGTH })
+            : error.reason !== 'cancelled' && t(`errors.${error.reason}`)}
         </p>
       )}
     </form>

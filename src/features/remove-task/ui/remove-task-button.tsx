@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { taskKeys, type Task } from '@/entities/task'
-import { Button, TrashIcon } from '@/shared/ui'
+import { Button, TrashIcon, useLifecycleSignal } from '@/shared/ui'
 
 import { useTaskRemover } from './port'
 import { removeTask, undoRemove } from '../model/remove-task'
@@ -15,13 +15,15 @@ export function RemoveTaskButton({ task }: { task: Task }) {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
   const remover = useTaskRemover()
+  const lifecycle = useLifecycleSignal()
   const [pending, setPending] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all })
 
   async function onClick() {
     setPending(true)
-    const result = await removeTask(remover, task)
+    const result = await removeTask(remover, task, lifecycle())
     if (!result.ok) {
+      if (result.error === 'cancelled') return
       setPending(false)
       return void toast.error(t(`errors.${result.error}`))
     }
@@ -32,7 +34,7 @@ export function RemoveTaskButton({ task }: { task: Task }) {
         label: t('undo'),
         onClick: async () => {
           const restored = await undoRemove(remover, task)
-          if (!restored.ok) toast.error(t(`errors.${restored.error}`))
+          if (!restored.ok && restored.error !== 'cancelled') toast.error(t(`errors.${restored.error}`))
           await refresh()
         },
       },

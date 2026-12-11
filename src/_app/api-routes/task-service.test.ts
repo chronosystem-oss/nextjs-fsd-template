@@ -14,9 +14,12 @@ const fakeStore = (): TaskStore & { tasks: Map<TaskId, Task> } => {
   const tasks = new Map<TaskId, Task>()
   return {
     tasks,
-    list: async () => [...tasks.values()],
-    put: async (task) => void tasks.set(task.id, task),
-    remove: async (id) => tasks.delete(id),
+    list: async (signal) => (signal?.throwIfAborted(), [...tasks.values()]),
+    put: async (task, signal) => {
+      signal?.throwIfAborted()
+      tasks.set(task.id, task)
+    },
+    remove: async (id, signal) => (signal?.throwIfAborted(), tasks.delete(id)),
   }
 }
 const setup = (ids: IdGenerator = sequentialIds()) => {
@@ -41,6 +44,22 @@ describe('create', () => {
   it('rejects an empty generated id', async () => {
     const { service } = setup({ next: () => '' })
     expect(await service.create('Ship')).toEqual({ ok: false, error: { kind: 'invalid-id' } })
+  })
+})
+
+describe('cancellation', () => {
+  it('stops before writing when the request is gone', async () => {
+    const { store, service } = setup()
+    const gone = AbortSignal.abort()
+    await expect(service.create('Ship', gone)).rejects.toMatchObject({ name: 'AbortError' })
+    expect(store.tasks.size).toBe(0)
+  })
+
+  it('passes the signal to every store call', async () => {
+    const { service } = setup()
+    const gone = AbortSignal.abort()
+    await expect(service.list(gone)).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(service.remove('a', gone)).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
 

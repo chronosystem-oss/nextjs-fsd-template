@@ -41,23 +41,23 @@ function statusOf(error: CreateError | RestoreError | RemoveError): number {
 const fail = (error: CreateError | RestoreError | RemoveError) =>
   problem(statusOf(error), 'reason' in error ? error.reason : error.kind)
 
-export async function listTasksRoute() {
-  return Response.json(await service.list())
+export async function listTasksRoute(request: Request) {
+  return Response.json(await service.list(request.signal))
 }
 
 export async function createTaskRoute(request: Request) {
   const body = CreateBody.safeParse(await readJson(request))
   if (!body.success) return problem(400, 'title is required')
-  const result = await service.create(body.data.title)
+  const result = await service.create(body.data.title, request.signal)
   return result.ok ? Response.json(result.value, { status: 201 }) : fail(result.error)
 }
 
 export async function restoreTaskRoute(request: Request, { params }: Params) {
-  const result = await service.restore((await params).id, await readJson(request))
+  const result = await service.restore((await params).id, await readJson(request), request.signal)
   return result.ok ? Response.json(result.value) : fail(result.error)
 }
 
-export async function deleteTaskRoute(_request: Request, { params }: Params) {
-  const result = await service.remove((await params).id)
+export async function deleteTaskRoute(request: Request, { params }: Params) {
+  const result = await service.remove((await params).id, request.signal)
   return result.ok ? new Response(null, { status: 204 }) : fail(result.error)
 }

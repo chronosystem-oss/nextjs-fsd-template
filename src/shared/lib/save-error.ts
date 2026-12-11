@@ -1,2 +1,2 @@
-// What a use case needs to know about a failed save: whether retrying after reconnecting may help.
-export type SaveError = 'offline' | 'failed'
+// What a use case needs to know about a failed save. `cancelled` means the caller left: show nothing.
+export type SaveError = 'offline' | 'timeout' | 'failed' | 'cancelled'

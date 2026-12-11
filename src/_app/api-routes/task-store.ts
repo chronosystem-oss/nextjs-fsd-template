@@ -8,7 +8,16 @@ import type { TaskStore } from './task-service'
 const tasks = new Map<TaskId, Task>()
 
 export const memoryTaskStore: TaskStore = {
-  list: async () => [...tasks.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-  put: async (task) => void tasks.set(task.id, task),
-  remove: async (id) => tasks.delete(id),
+  list: async (signal) => {
+    signal?.throwIfAborted()
+    return [...tasks.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  },
+  put: async (task, signal) => {
+    signal?.throwIfAborted()
+    tasks.set(task.id, task)
+  },
+  remove: async (id, signal) => {
+    signal?.throwIfAborted()
+    return tasks.delete(id)
+  },
 }

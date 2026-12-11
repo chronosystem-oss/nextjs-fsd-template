@@ -67,6 +67,16 @@ test.describe('errors', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'You’re offline' })).toBeVisible()
   })
 
+  test('says when the server is too slow and retries', async ({ page }) => {
+    await replyToList(page, 'hang')
+    await page.goto('/en/tasks')
+    await expect(page.getByRole('alert').filter({ hasText: 'The server is taking too long' })).toBeVisible()
+    await page.unroute('**/api/tasks')
+    await replyToList(page, { body: SAMPLE })
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByRole('listitem')).toHaveCount(3)
+  })
+
   test('says when the connection is lost', async ({ page }) => {
     await replyToList(page, 'offline')
     await page.goto('/en/tasks')

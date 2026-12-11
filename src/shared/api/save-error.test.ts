@@ -7,6 +7,8 @@ import { toSaveError } from './save-error'
 
 const cases: [ApiError, SaveError][] = [
   [{ kind: 'offline' }, 'offline'],
+  [{ kind: 'timeout' }, 'timeout'],
+  [{ kind: 'cancelled' }, 'cancelled'],
   [{ kind: 'http', status: 500 }, 'failed'],
   [{ kind: 'invalid-response', issues: [] }, 'failed'],
 ]

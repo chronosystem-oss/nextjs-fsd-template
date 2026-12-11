@@ -7,9 +7,16 @@ import { RemoveTaskButton } from '@/features/remove-task'
 import { assertNever } from '@/shared/lib'
 import { Button, CloudAlertIcon, ListIcon, OfflineIcon, SearchIcon, SkeletonList, StateMessage } from '@/shared/ui'
 
-import type { ListView } from '../model/view'
+import type { ListView, LoadFailure } from '../model/view'
 
 type Props = { view: ListView; onRetry: () => void; onClear: () => void }
+
+// A Record over the union: adding a failure reason without copy is a type error.
+const FAILURE_COPY = {
+  offline: { title: 'offline', hint: 'offlineHint' },
+  timeout: { title: 'timeout', hint: 'timeoutHint' },
+  failed: { title: 'loadFailed', hint: 'loadHint' },
+} as const satisfies Record<LoadFailure, { title: string; hint: string }>
 
 export function ListBody({ view, onRetry, onClear }: Props) {
   const t = useTranslations('tasks')
@@ -24,9 +31,9 @@ export function ListBody({ view, onRetry, onClear }: Props) {
       return (
         <StateMessage
           role="alert"
-          icon={view.offline ? <OfflineIcon size={28} /> : <CloudAlertIcon size={28} />}
-          title={view.offline ? t('offline') : t('loadFailed')}
-          hint={view.offline ? t('offlineHint') : t('loadHint')}
+          icon={view.reason === 'offline' ? <OfflineIcon size={28} /> : <CloudAlertIcon size={28} />}
+          title={t(FAILURE_COPY[view.reason].title)}
+          hint={t(FAILURE_COPY[view.reason].hint)}
           action={<Button onClick={onRetry}>{t('retry')}</Button>}
         />
       )

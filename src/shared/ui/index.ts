@@ -3,3 +3,4 @@ export { AlertIcon, CheckIcon, CloudAlertIcon, ListIcon, OfflineIcon, SearchIcon
 export { SkeletonList } from './skeleton-list'
 export { StateMessage } from './state-message'
 export { createPortContext } from './port-context'
+export { useLifecycleSignal } from './use-lifecycle-signal'

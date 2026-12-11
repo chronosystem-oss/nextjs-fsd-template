@@ -3,15 +3,19 @@ import { err, type Result, type SaveError } from '@/shared/lib'
 
 // Port: the use case states what it needs; the api segment supplies an adapter.
 export interface TaskCreator {
-  create(title: TaskTitle): Promise<Result<Task, SaveError>>
+  create(title: TaskTitle, signal?: AbortSignal): Promise<Result<Task, SaveError>>
 }
 
 export type AddTaskError = { kind: 'invalid'; reason: TitleError } | { kind: 'save'; reason: SaveError }
 
-export async function addTask(port: TaskCreator, rawTitle: string): Promise<Result<Task, AddTaskError>> {
+export async function addTask(
+  port: TaskCreator,
+  rawTitle: string,
+  signal?: AbortSignal,
+): Promise<Result<Task, AddTaskError>> {
   const title = parseTitle(rawTitle)
   if (!title.ok) return err({ kind: 'invalid', reason: title.error })
-  const saved = await port.create(title.value)
+  const saved = await port.create(title.value, signal)
   if (!saved.ok) return err({ kind: 'save', reason: saved.error })
   return saved
 }

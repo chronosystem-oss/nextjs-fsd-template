@@ -123,13 +123,31 @@ flowchart LR
 - States are discriminated unions. `switch` ends with `assertNever`, so a missing case is a type error.
 - Server data lives in TanStack Query, not in a store. Screen state uses `useReducer`.
 
+## Async and cancellation
+
+Async code follows the same ideas as Kotlin coroutines.
+
+| Kotlin coroutines | This template |
+| --- | --- |
+| `suspend fun` | `async` functions returning `Promise<Result<…>>` |
+| `viewModelScope` (cancelled when the screen goes away) | `useLifecycleSignal()` and TanStack Query's `signal`: work stops when the component unmounts |
+| `Job.cancel()`, `CancellationException` | `AbortSignal`; the client maps it to `ApiError` `cancelled`, the server store rejects with `AbortError` |
+| `withTimeout` | Every request aborts after `REQUEST_TIMEOUT_MS` (10 s) and reports `timeout` |
+| Application scope for work that outlives a screen | Undo runs without the row's signal, bounded only by the timeout |
+| `StateFlow` | TanStack Query cache and `useReducer` state |
+
+- Every port method takes an optional `signal`. Route handlers pass `request.signal` down to the store.
+- A cancelled request shows nothing: the caller has left. A cancelled list refetch keeps the data on screen.
+- A timeout is shown at once with Try again. Only HTTP 5xx is retried automatically, once (`shouldRetry`).
+- New `ApiError` kinds are type errors at every `switch` until they are handled.
+
 ## Tests
 
 | Layer | Tool | Example in the template |
 | --- | --- | --- |
 | Entities and reducers | Vitest | Title validation, form reducer transitions, list view states |
 | Use cases | Vitest with fake ports | Success and failure for add and remove |
-| Adapters | Vitest with MSW | Parse failure, HTTP error, offline, 204 |
+| Adapters | Vitest with MSW | Parse failure, HTTP error, offline, timeout, cancelled, 204 |
 | Screens | Playwright (Chromium and WebKit) | Every state of the sample screen |
 | Server use cases | Vitest with a fake store, fixed clock and sequential ids | Create, restore and remove with every error |
 | Components | Vitest, jsdom, Testing Library with a fake port | Add task form: success, field error, offline, missing provider |
@@ -144,7 +162,7 @@ The tasks screen shows every state a list screen needs.
 | --- | --- |
 | Normal | With data, empty (with a next step), search finds nothing |
 | Loading | First-load skeleton, button pending |
-| Errors | Field error, load failed (retry), offline (retry) |
+| Errors | Field error, load failed (retry), offline (retry), server too slow (retry) |
 | Notices | Saved toast, delete toast with Undo |
 
 Design rules: 44px touch targets, text contrast of at least 4.5:1, state shown by text and an icon rather than color alone,

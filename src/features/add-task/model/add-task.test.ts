@@ -5,12 +5,17 @@ import { err, ok } from '@/shared/lib'
 
 import { addTask, type TaskCreator } from './add-task'
 
-const fakeCreator = (result: 'ok' | 'offline'): TaskCreator & { calls: string[] } => {
+const fakeCreator = (
+  result: 'ok' | 'offline',
+): TaskCreator & { calls: string[]; signals: (AbortSignal | undefined)[] } => {
   const calls: string[] = []
+  const signals: (AbortSignal | undefined)[] = []
   return {
     calls,
-    async create(title) {
+    signals,
+    async create(title, signal) {
       calls.push(title)
+      signals.push(signal)
       if (result === 'offline') return err('offline')
       const id = parseTaskId('t1')
       if (!id.ok) throw new Error('bad fixture')
@@ -38,6 +43,13 @@ describe('addTask', () => {
       ok: false,
       error: { kind: 'save', reason: 'offline' },
     })
+  })
+
+  it('passes the caller signal to the port', async () => {
+    const port = fakeCreator('ok')
+    const scope = new AbortController()
+    await addTask(port, 'Ship', scope.signal)
+    expect(port.signals).toEqual([scope.signal])
   })
 
   it('only accepts validated titles at the port', () => {

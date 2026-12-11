@@ -122,13 +122,31 @@ flowchart LR
 - 状態は判別できる union にし `switch` の最後の `assertNever` で処理の漏れを型の誤りにする
 - サーバーのデータは TanStack Query に置き store に入れない。画面の状態は `useReducer`
 
+## 非同期と取り消し
+
+非同期は Kotlin のコルーチンと同じ考えで書く。
+
+| Kotlin のコルーチン | この雛形 |
+| --- | --- |
+| `suspend fun` | `Promise<Result<…>>` を返す `async` 関数 |
+| `viewModelScope`（画面が消えたら止まる） | `useLifecycleSignal()` と TanStack Query の `signal`。部品が消えたら止まる |
+| `Job.cancel()`・`CancellationException` | `AbortSignal`。ブラウザ側は `ApiError` の `cancelled` に・サーバーの store は `AbortError` で止まる |
+| `withTimeout` | どの要求も `REQUEST_TIMEOUT_MS`（10 秒）で止め `timeout` を返す |
+| 画面より長く生きる仕事の application scope | Undo は行の `signal` に縛らず 制限時間だけで止める |
+| `StateFlow` | TanStack Query の cache と `useReducer` の state |
+
+- port の関数は全部 `signal` を受ける。route handler は `request.signal` を store まで渡す
+- 取り消した要求は何も出さない（呼んだ側はもう居ない）。一覧の取り直しを取り消してもデータは残す
+- 時間切れはすぐ「やり直す」付きで出す。自動のやり直しは HTTP の 5xx を 1 回だけ（`shouldRetry`）
+- `ApiError` に種類を足すと 扱うまで全部の `switch` が型の誤りになる
+
 ## 試験
 
 | 層 | 道具 | 雛形の見本 |
 | --- | --- | --- |
 | entities と reducer | Vitest | タイトルの検査・フォームの reducer の遷移・一覧の状態 |
 | use case | Vitest と fake の port | 追加と削除の成功と失敗 |
-| adapter | Vitest と MSW | parse の失敗・HTTP の誤り・オフライン・204 |
+| adapter | Vitest と MSW | parse の失敗・HTTP の誤り・オフライン・時間切れ・取り消し・204 |
 | 画面 | Playwright（Chromium と WebKit） | 見本の画面の全状態 |
 | サーバーの use case | Vitest と fake の store・固定の時計・連番の id | 作成・戻す・削除と全部の誤り |
 | 部品 | Vitest・jsdom・Testing Library と fake の port | 追加のフォーム: 成功・入力の誤り・オフライン・provider の差し忘れ |
@@ -143,7 +161,7 @@ flowchart LR
 | --- | --- |
 | 正常 | データあり・0 件（次の一手の案内）・検索で 0 件 |
 | 読み込み | 初回の skeleton・ボタンの処理中 |
-| エラー | 入力の誤り・読み込みの失敗（やり直し）・オフライン（やり直し） |
+| エラー | 入力の誤り・読み込みの失敗（やり直し）・オフライン（やり直し）・サーバーの応答が遅い（やり直し） |
 | 一時の知らせ | 保存した・Undo 付きの削除 |
 
 デザインの決まり: 押せる所は 44px 以上・文字の対比は 4.5:1 以上・状態は色だけでなく文字とアイコンで示す・

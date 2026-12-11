@@ -6,6 +6,7 @@ import { Toaster } from 'sonner'
 
 import { httpTaskCreator, TaskCreatorProvider } from '@/features/add-task'
 import { httpTaskRemover, TaskRemoverProvider } from '@/features/remove-task'
+import { shouldRetry } from '@/shared/api'
 import { TOAST_DURATION_MS } from '@/shared/config'
 import { CheckIcon } from '@/shared/ui'
 import { httpTaskReader, TaskReaderProvider } from '@/widgets/task-list'
@@ -32,7 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
     () =>
       new QueryClient({
         // Always try the request, so losing the connection shows the offline state instead of a stuck skeleton.
-        defaultOptions: { queries: { retry: 1, networkMode: 'always' } },
+        defaultOptions: { queries: { retry: shouldRetry, networkMode: 'always' } },
       }),
   )
   return (

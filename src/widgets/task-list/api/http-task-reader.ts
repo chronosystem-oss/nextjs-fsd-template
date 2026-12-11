@@ -5,5 +5,5 @@ import { TASKS_URL } from '@/shared/config'
 import type { TaskReader } from '../model/port'
 
 export const httpTaskReader: TaskReader = {
-  list: (signal) => requestJson(TASKS_URL, TaskListSchema, signal ? { signal } : {}),
+  list: (signal) => requestJson(TASKS_URL, TaskListSchema, signal && { signal }),
 }
