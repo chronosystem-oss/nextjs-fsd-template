@@ -19,7 +19,8 @@
     "test:boundaries": "vitest run --config vitest.boundaries.config.ts",
     "check:lines": "node scripts/check-lines.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:boundaries && pnpm check:lines",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
