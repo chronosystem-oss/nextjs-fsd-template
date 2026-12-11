@@ -8,13 +8,14 @@ import { toast } from 'sonner'
 import { taskKeys, TITLE_MAX_LENGTH } from '@/entities/task'
 import { AlertIcon, Button } from '@/shared/ui'
 
-import { httpTaskCreator } from '../api/http-task-creator'
 import { addTask } from '../model/add-task'
 import { formReducer, initialForm } from '../model/form'
+import { useTaskCreator } from './port'
 
 export function AddTaskForm() {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
+  const creator = useTaskCreator()
   const [state, dispatch] = useReducer(formReducer, initialForm)
   const errorId = useId()
   const error = state.kind === 'editing' ? state.error : null
@@ -23,7 +24,7 @@ export function AddTaskForm() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     dispatch({ type: 'submitted' })
-    const result = await addTask(httpTaskCreator, state.title)
+    const result = await addTask(creator, state.title)
     if (!result.ok) return dispatch({ type: 'failed', error: result.error })
     await queryClient.invalidateQueries({ queryKey: taskKeys.all })
     dispatch({ type: 'saved' })

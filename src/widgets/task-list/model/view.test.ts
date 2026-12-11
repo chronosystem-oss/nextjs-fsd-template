@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Task } from '@/entities/task'
+import { TaskSchema, type Task } from '@/entities/task'
 
 import { toListView } from './view'
 
-const task: Task = { id: '1', title: 'Ship', done: false, createdAt: '2026-12-11T00:00:00.000Z' }
+const task: Task = TaskSchema.parse({ id: '1', title: 'Ship', createdAt: '2026-12-11T00:00:00.000Z' })
 
 describe('toListView', () => {
   it.each([

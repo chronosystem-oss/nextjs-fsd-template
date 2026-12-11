@@ -1,12 +1,32 @@
+import { rmSync, writeFileSync } from 'node:fs'
+
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
-// Each case lints a virtual file at a real path, so the gate is tested exactly as `pnpm lint` runs it.
-const eslint = new ESLint({ cwd: process.cwd() })
+// Import gates lint a virtual file at a real path. The type service cannot see virtual files,
+// so this instance turns type information off; type-aware rules are tested on real files below.
+const eslint = new ESLint({
+  cwd: process.cwd(),
+  overrideConfig: {
+    languageOptions: { parserOptions: { projectService: false, project: null } },
+    rules: { '@typescript-eslint/switch-exhaustiveness-check': 'off' },
+  },
+})
+const typedEslint = new ESLint({ cwd: process.cwd() })
 
-async function errorsOf(filePath: string, code: string) {
-  const [result] = await eslint.lintText(code, { filePath })
-  return (result?.messages ?? []).filter((m) => m.severity === 2).map((m) => m.ruleId)
+const errors = (results: ESLint.LintResult[]) =>
+  (results[0]?.messages ?? []).filter((m) => m.severity === 2).map((m) => m.ruleId)
+
+const errorsOf = async (filePath: string, code: string) => errors(await eslint.lintText(code, { filePath }))
+
+// Writes a short-lived file inside the layers so the type service can load it.
+async function typedErrorsOf(filePath: string, code: string) {
+  writeFileSync(filePath, code)
+  try {
+    return errors(await typedEslint.lintFiles([filePath]))
+  } finally {
+    rmSync(filePath, { force: true })
+  }
 }
 
 const blocked: [string, string, string, string][] = [
@@ -49,6 +69,18 @@ const blocked: [string, string, string, string][] = [
     'no-restricted-imports',
   ],
   ['file outside the layers', 'src/misc/x.ts', 'export const x = 1', 'boundaries/no-unknown-files'],
+  [
+    'non-test file → app messages',
+    'src/features/add-task/ui/x.tsx',
+    "import en from '@/_app/i18n/messages/en.json'",
+    'boundaries/dependencies',
+  ],
+  [
+    'test file → app internals',
+    'src/features/add-task/ui/x.test.tsx',
+    "import { Providers } from '@/_app/providers/providers'",
+    'boundaries/dependencies',
+  ],
   [
     'use case → adapter (relative)',
     'src/features/add-task/model/x.ts',
@@ -99,6 +131,25 @@ const blocked: [string, string, string, string][] = [
     'boundaries/dependencies',
   ],
   ['root file outside the layers', 'lib/x.ts', 'export const x = 1', 'boundaries/no-unknown-files'],
+  ['enum', 'src/entities/task/model/x.ts', 'export enum Kind { A }', 'no-restricted-syntax'],
+  [
+    'UI → own adapter',
+    'src/features/add-task/ui/x.tsx',
+    "import { httpTaskCreator } from '../api/http-task-creator'",
+    'no-restricted-imports',
+  ],
+  [
+    'widget UI → own adapter',
+    'src/widgets/task-list/ui/x.tsx',
+    "import { httpTaskReader } from '../api/http-task-reader'",
+    'no-restricted-imports',
+  ],
+  [
+    'server use case → HTTP',
+    'src/_app/api-routes/x-service.ts',
+    'export const r = () => new Response(null)',
+    'no-restricted-globals',
+  ],
 ]
 
 const allowed: [string, string, string][] = [
@@ -108,6 +159,7 @@ const allowed: [string, string, string][] = [
   ['route → page index', 'app/[locale]/x/page.tsx', "export { TasksPage as default } from '@/_pages/tasks'"],
   ['route → app server entry', 'app/api/x/route.ts', "export { listTasksRoute as GET } from '@/_app/index.server'"],
   ['shared → shared', 'src/shared/ui/x.ts', "import { assertNever } from '@/shared/lib'"],
+  ['test file → app messages', 'src/features/add-task/ui/x.test.tsx', "import en from '@/_app/i18n/messages/en.json'"],
   ['inside a slice', 'src/features/add-task/ui/x.ts', "import { addTask } from '../model/add-task'"],
 ]
 
@@ -118,5 +170,18 @@ describe('architecture gates', () => {
 
   it.each(allowed)('allows %s', async (_name, file, code) => {
     expect(await errorsOf(file, `${code}\nexport {}\n`)).toEqual([])
+  })
+
+  const union = "type K = 'a' | 'b'\nexport function f(k: K) {\n  switch (k) {\n"
+  const GATE_FILE = 'src/entities/task/model/__gate-switch.ts'
+
+  it('blocks a switch that skips a union member, even with a default', async () => {
+    const code = `${union}    case 'a':\n      return 1\n    default:\n      return 0\n  }\n}\n`
+    expect(await typedErrorsOf(GATE_FILE, code)).toContain('@typescript-eslint/switch-exhaustiveness-check')
+  })
+
+  it('allows a switch that lists every union member', async () => {
+    const code = `${union}    case 'a':\n      return 1\n    case 'b':\n      return 2\n  }\n}\n`
+    expect(await typedErrorsOf(GATE_FILE, code)).toEqual([])
   })
 })

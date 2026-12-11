@@ -60,6 +60,53 @@ flowchart TD
 
 `tests/boundaries` はわざと誤った import を lint する。規則が効かなくなると `pnpm check` が落ちる。
 
+## 層の間の interface
+
+層どうしは必ず interface で話す。adapter を選ぶのは 1 か所だけで `src/_app/providers/providers.tsx` の組み立ての場所（composition root）。
+
+```mermaid
+flowchart LR
+    UI["slice の UI"] -- usePort --> Port["port の interface（slice の model）"]
+    Root["src/_app の組み立ての場所"] -- Provider --> Port
+    Adapter["adapter（slice の api）"] -. 実装 .-> Port
+    Root -- 選ぶ --> Adapter
+```
+
+| 境 | interface | adapter | 試験の代役 |
+| --- | --- | --- | --- |
+| 一覧の widget → サーバー | `TaskReader`（`widgets/task-list/model/port.ts`） | `httpTaskReader` | MSW・Playwright の route の差し替え |
+| タスクの追加 → サーバー | `TaskCreator`（`features/add-task/model/add-task.ts`） | `httpTaskCreator` | 単体と部品の試験の fake の port |
+| タスクの削除 → サーバー | `TaskRemover`（`features/remove-task/model/remove-task.ts`） | `httpTaskRemover` | fake の port |
+| サーバーの use case → 保存 | `TaskStore`（`_app/api-routes/task-service.ts`） | `memoryTaskStore` | fake の store |
+| サーバーの use case → 時刻と id | `Clock`・`IdGenerator`（`shared/lib/clock.ts`） | `systemClock`・`randomIds` | 固定の時計・連番の id |
+| route handler → サーバーの use case | `TaskService` | `createTaskService(deps)` | fake を使った service の試験 |
+
+- UI は context から `usePort` で port を読む。自分の `api` を直に import すると lint で落ちる
+- provider を差し忘れると port の名前付きで例外になり 配線の誤りがすぐ分かる
+- サーバーの use case は `Result` を返し HTTP を知らない。`Request`・`Response`・`fetch`・`next/*` を使うと lint で落ちる
+
+## 値オブジェクト
+
+| 型 | 作り方 | 保証 |
+| --- | --- | --- |
+| `TaskTitle` | `parseTitle`・`TaskTitleSchema` | 前後の空白を除き 1〜120 文字 |
+| `TaskId` | `parseTaskId`・`TaskIdSchema` | 空でない |
+| `Task` | `TaskSchema`・`newTask` | 項目は brand 付き・時刻は UTC の ISO |
+
+zod の brand 付きの型なので `TaskTitle` を求める所にただの `string` を渡すと型の誤りになる。検査していない値は port に届かない。
+単体の試験で `@ts-expect-error` と `expectTypeOf` を使って確かめている。
+
+## 決まりを型と lint で守る
+
+| 決まり | 止め方 |
+| --- | --- |
+| TypeScript の `enum` を使わない。文字の union か `as const` の object にする | `no-restricted-syntax` |
+| union の `switch` は `default` があっても全部の値を書く | `@typescript-eslint/switch-exhaustiveness-check`（型を見る lint） |
+| 届かない分岐は型の誤り | `default` の `assertNever` |
+| 文言の key があり 差し込みの名前がそろう | next-intl の `AppConfig` の型と `en`・`ja` を比べる試験 |
+| query の誤りは cast 無しで `ApiError` | TanStack Query の `Register` |
+| HTTP の失敗から `SaveError` への対応は 1 か所 | `shared/api` の `toSaveError` |
+
 ## 単方向のデータの流れ（UDF）
 
 ```mermaid
@@ -83,7 +130,10 @@ flowchart LR
 | use case | Vitest と fake の port | 追加と削除の成功と失敗 |
 | adapter | Vitest と MSW | parse の失敗・HTTP の誤り・オフライン・204 |
 | 画面 | Playwright（Chromium と WebKit） | 見本の画面の全状態 |
-| 関所 | Vitest から ESLint を流す | 誤った import は落ち 許した import は通る |
+| サーバーの use case | Vitest と fake の store・固定の時計・連番の id | 作成・戻す・削除と全部の誤り |
+| 部品 | Vitest・jsdom・Testing Library と fake の port | 追加のフォーム: 成功・入力の誤り・オフライン・provider の差し忘れ |
+| 文言 | Vitest | どの言語も key と差し込みの名前が同じ |
+| 関所 | Vitest から ESLint を流す | 誤った import・enum・網羅していない switch は落ち 許した import は通る |
 
 ## 見本の画面
 

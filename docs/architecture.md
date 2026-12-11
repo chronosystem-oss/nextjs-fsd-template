@@ -60,6 +60,54 @@ This follows the [FSD guide for Next.js](https://feature-sliced.design/docs/guid
 
 `tests/boundaries` lints deliberately wrong imports, so a rule that stops working fails `pnpm check`.
 
+## Interfaces between layers
+
+Every layer talks to the next through an interface. Adapters are chosen in one place, the composition root in
+`src/_app/providers/providers.tsx`.
+
+```mermaid
+flowchart LR
+    UI["Slice UI"] -- usePort --> Port["Port interface (slice model)"]
+    Root["src/_app composition root"] -- Provider --> Port
+    Adapter["Adapter (slice api)"] -. implements .-> Port
+    Root -- chooses --> Adapter
+```
+
+| Boundary | Interface | Adapter | Test double |
+| --- | --- | --- | --- |
+| List widget → server | `TaskReader` (`widgets/task-list/model/port.ts`) | `httpTaskReader` | MSW, Playwright route stubs |
+| Add task → server | `TaskCreator` (`features/add-task/model/add-task.ts`) | `httpTaskCreator` | Fake port in unit and component tests |
+| Remove task → server | `TaskRemover` (`features/remove-task/model/remove-task.ts`) | `httpTaskRemover` | Fake port |
+| Server use case → storage | `TaskStore` (`_app/api-routes/task-service.ts`) | `memoryTaskStore` | Fake store |
+| Server use case → time and ids | `Clock`, `IdGenerator` (`shared/lib/clock.ts`) | `systemClock`, `randomIds` | Fixed clock, sequential ids |
+| Route handler → server use case | `TaskService` | `createTaskService(deps)` | Service tests with fakes |
+
+- UI reads ports with `usePort` from context. It cannot import its own `api` segment (lint).
+- A missing provider throws with the port's name, so a wiring mistake fails at once.
+- Server use cases return `Result`s and know nothing about HTTP. They cannot use `Request`, `Response`, `fetch` or `next/*` (lint).
+
+## Value objects
+
+| Type | Made by | Guarantees |
+| --- | --- | --- |
+| `TaskTitle` | `parseTitle`, `TaskTitleSchema` | Trimmed, 1 to 120 characters |
+| `TaskId` | `parseTaskId`, `TaskIdSchema` | Non-empty |
+| `Task` | `TaskSchema`, `newTask` | Branded fields, UTC ISO timestamp |
+
+They are zod branded types: a plain `string` does not type-check where a `TaskTitle` is expected, so unchecked input
+cannot reach a port. Unit tests assert this with `@ts-expect-error` and `expectTypeOf`.
+
+## Types instead of conventions
+
+| Rule | Enforced by |
+| --- | --- |
+| No TypeScript `enum`; use string-literal unions or `as const` objects | `no-restricted-syntax` |
+| A `switch` over a union lists every member, even when it has a `default` | `@typescript-eslint/switch-exhaustiveness-check` (type-aware) |
+| Unreachable cases are type errors | `assertNever` in `default` |
+| Message keys exist and placeholders match | next-intl `AppConfig` typing, plus a test comparing `en` and `ja` |
+| Query errors are `ApiError` without casts | TanStack Query `Register` |
+| HTTP failures map to `SaveError` in one place | `toSaveError` in `shared/api` |
+
 ## Unidirectional data flow
 
 ```mermaid
@@ -83,7 +131,10 @@ flowchart LR
 | Use cases | Vitest with fake ports | Success and failure for add and remove |
 | Adapters | Vitest with MSW | Parse failure, HTTP error, offline, 204 |
 | Screens | Playwright (Chromium and WebKit) | Every state of the sample screen |
-| Gates | Vitest running ESLint | Wrong imports fail, allowed imports pass |
+| Server use cases | Vitest with a fake store, fixed clock and sequential ids | Create, restore and remove with every error |
+| Components | Vitest, jsdom, Testing Library with a fake port | Add task form: success, field error, offline, missing provider |
+| Messages | Vitest | Same keys and placeholders in every locale |
+| Gates | Vitest running ESLint | Wrong imports, enums and non-exhaustive switches fail; allowed imports pass |
 
 ## Sample screen
 

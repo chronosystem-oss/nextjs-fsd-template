@@ -1,10 +1,8 @@
-import type { Task } from '@/entities/task'
-import type { Result } from '@/shared/lib'
-
-export type SaveError = 'offline' | 'failed'
+import type { Task, TaskId } from '@/entities/task'
+import type { Result, SaveError } from '@/shared/lib'
 
 export interface TaskRemover {
-  remove(id: string): Promise<Result<void, SaveError>>
+  remove(id: TaskId): Promise<Result<void, SaveError>>
   restore(task: Task): Promise<Result<Task, SaveError>>
 }
 

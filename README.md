@@ -27,15 +27,17 @@ src/shared/     UI kit, HTTP adapter, utilities, config.
 
 Imports flow downward only. Outside a slice, import only its `index.ts` (or `index.server.ts` for server-only code).
 
-| Gate                                    | Enforced by                                    |
-| --------------------------------------- | ---------------------------------------------- |
-| Layer direction, no cross-slice import  | `boundaries/dependencies`                      |
-| Public entry of a slice                 | `boundaries/dependencies` (`fileInternalPath`) |
-| Files outside the layers                | `boundaries/no-unknown-files`                  |
-| Entities hold no framework or transport | `no-restricted-imports`                        |
-| Use cases depend on ports, not on HTTP  | `no-restricted-imports`                        |
-| External data is validated              | zod at every route handler and API response    |
-| Files stay small (300 lines)            | `scripts/check-lines.mjs`                      |
+| Gate                                                        | Enforced by                                           |
+| ----------------------------------------------------------- | ----------------------------------------------------- |
+| Layer direction, no cross-slice import                      | `boundaries/dependencies`                             |
+| Public entry of a slice                                     | `boundaries/dependencies` (`fileInternalPath`)        |
+| Files outside the layers                                    | `boundaries/no-unknown-files`                         |
+| Entities hold no framework or transport                     | `no-restricted-imports`                               |
+| Use cases depend on ports, not on HTTP                      | `no-restricted-imports`                               |
+| External data is validated                                  | zod at every route handler and API response           |
+| UI depends on port interfaces, adapters wired in `src/_app` | `no-restricted-imports` and port contexts             |
+| No `enum`; every union `switch` is exhaustive               | `no-restricted-syntax`, `switch-exhaustiveness-check` |
+| Files stay small (300 lines)                                | `scripts/check-lines.mjs`                             |
 
 `tests/boundaries` lints deliberately wrong imports, so a gate that stops working fails the check.
 

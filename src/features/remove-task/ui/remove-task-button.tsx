@@ -8,18 +8,19 @@ import { toast } from 'sonner'
 import { taskKeys, type Task } from '@/entities/task'
 import { Button, TrashIcon } from '@/shared/ui'
 
-import { httpTaskRemover } from '../api/http-task-remover'
+import { useTaskRemover } from './port'
 import { removeTask, undoRemove } from '../model/remove-task'
 
 export function RemoveTaskButton({ task }: { task: Task }) {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
+  const remover = useTaskRemover()
   const [pending, setPending] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all })
 
   async function onClick() {
     setPending(true)
-    const result = await removeTask(httpTaskRemover, task)
+    const result = await removeTask(remover, task)
     if (!result.ok) {
       setPending(false)
       return void toast.error(t(`errors.${result.error}`))
@@ -30,7 +31,7 @@ export function RemoveTaskButton({ task }: { task: Task }) {
       action: {
         label: t('undo'),
         onClick: async () => {
-          const restored = await undoRemove(httpTaskRemover, task)
+          const restored = await undoRemove(remover, task)
           if (!restored.ok) toast.error(t(`errors.${restored.error}`))
           await refresh()
         },

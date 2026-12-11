@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Task } from '@/entities/task'
+import { newTask, parseTaskId } from '@/entities/task'
 import { err, ok } from '@/shared/lib'
 
 import { addTask, type TaskCreator } from './add-task'
@@ -12,8 +12,9 @@ const fakeCreator = (result: 'ok' | 'offline'): TaskCreator & { calls: string[] 
     async create(title) {
       calls.push(title)
       if (result === 'offline') return err('offline')
-      const task: Task = { id: 't1', title, done: false, createdAt: '2026-12-11T00:00:00.000Z' }
-      return ok(task)
+      const id = parseTaskId('t1')
+      if (!id.ok) throw new Error('bad fixture')
+      return ok(newTask(id.value, title, new Date(Date.UTC(2026, 11, 11))))
     },
   }
 }
@@ -37,5 +38,11 @@ describe('addTask', () => {
       ok: false,
       error: { kind: 'save', reason: 'offline' },
     })
+  })
+
+  it('only accepts validated titles at the port', () => {
+    const port = fakeCreator('ok')
+    // @ts-expect-error a plain string must go through parseTitle first
+    void port.create('unchecked')
   })
 })

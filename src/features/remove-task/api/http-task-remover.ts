@@ -1,12 +1,11 @@
 import { z } from 'zod'
 
 import { TaskSchema } from '@/entities/task'
-import { requestJson, type ApiError } from '@/shared/api'
+import { requestJson, toSaveError } from '@/shared/api'
 import { TASKS_URL } from '@/shared/config'
 
-import type { SaveError, TaskRemover } from '../model/remove-task'
+import type { TaskRemover } from '../model/remove-task'
 
-const toSaveError = (e: ApiError): SaveError => (e.kind === 'offline' ? 'offline' : 'failed')
 const taskUrl = (id: string) => `${TASKS_URL}/${encodeURIComponent(id)}`
 
 export const httpTaskRemover: TaskRemover = {

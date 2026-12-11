@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Task } from '@/entities/task'
+import { TaskSchema, type Task } from '@/entities/task'
 import { err, ok } from '@/shared/lib'
 
 import { removeTask, undoRemove, type TaskRemover } from './remove-task'
 
-const task: Task = { id: 't1', title: 'Ship', done: false, createdAt: '2026-12-11T00:00:00.000Z' }
+const task = TaskSchema.parse({ id: 't1', title: 'Ship', createdAt: '2026-12-11T00:00:00.000Z' })
 
 const fakeRemover = (online: boolean): TaskRemover & { store: Map<string, Task> } => {
   const store = new Map([[task.id, task]])

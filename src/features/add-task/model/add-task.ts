@@ -1,11 +1,9 @@
-import { parseTitle, type Task, type TitleError } from '@/entities/task'
-import { err, type Result } from '@/shared/lib'
-
-export type SaveError = 'offline' | 'failed'
+import { parseTitle, type Task, type TaskTitle, type TitleError } from '@/entities/task'
+import { err, type Result, type SaveError } from '@/shared/lib'
 
 // Port: the use case states what it needs; the api segment supplies an adapter.
 export interface TaskCreator {
-  create(title: string): Promise<Result<Task, SaveError>>
+  create(title: TaskTitle): Promise<Result<Task, SaveError>>
 }
 
 export type AddTaskError = { kind: 'invalid'; reason: TitleError } | { kind: 'save'; reason: SaveError }

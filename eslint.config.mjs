@@ -41,7 +41,10 @@ export default defineConfig([
         { type: 'shared', pattern: 'src/shared/*', capture: ['slice'] },
       ].map((element) => ({ ...element, partialMatch: false })),
       // Next.js requires proxy.ts at the root: it is a route file, not a folder element.
-      'boundaries/files': [{ pattern: `{proxy,instrumentation}.${EXT}`, category: 'route' }],
+      'boundaries/files': [
+        { pattern: `{proxy,instrumentation}.${EXT}`, category: 'route' },
+        { pattern: `**/*.test.${EXT}`, category: 'test' },
+      ],
       'import/resolver': { typescript: { project: './tsconfig.json' } },
     },
     rules: {
@@ -72,6 +75,11 @@ export default defineConfig([
             {
               from: { element: { type: 'route' } },
               allow: { to: { element: { type: 'app', fileInternalPath: 'styles/*.css' } } },
+            },
+            // Component tests render with the real messages, so missing copy fails the test.
+            {
+              from: { file: { categories: 'test' } },
+              allow: { to: { element: { type: 'app', fileInternalPath: 'i18n/messages/*.json' } } },
             },
             // Last match wins: files inside one slice may import each other freely.
             { allow: { dependency: { relationship: { to: 'internal' } } } },
@@ -116,6 +124,59 @@ export default defineConfig([
             { group: ['../ui', '../ui/*'], message: 'Models must not import UI.' },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Type-aware rules for every source file in the layers.
+    files: [`**/*.{ts,tsx,mts,cts}`],
+    ignores: toolingFiles,
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: fileURLToPath(new URL('.', import.meta.url)) },
+    },
+    rules: {
+      // A switch over a union lists every member, so adding one is a type error at each switch.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: false },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSEnumDeclaration',
+          message: 'Use a union of string literals or an `as const` object instead of enum.',
+        },
+      ],
+    },
+  },
+  {
+    // UI depends on port interfaces; adapters are plugged in only by the app layer's composition root.
+    files: [`src/{features,widgets}/*/ui/**/*.${EXT}`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['../api', '../api/*'], message: 'Use the port from context; wire adapters in src/_app.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Server use cases know nothing about HTTP; route handlers translate results to responses.
+    files: [`src/_app/api-routes/**/*-service.${EXT}`],
+    ignores: ['**/*.test.*'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'Response', message: 'Return a Result; the route handler builds the response.' },
+        { name: 'Request', message: 'Take parsed values, not the HTTP request.' },
+        { name: 'fetch', message: 'Reach the outside world through a port.' },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['next', 'next/*'], message: 'Server use cases are framework-free.' }] },
       ],
     },
   },
