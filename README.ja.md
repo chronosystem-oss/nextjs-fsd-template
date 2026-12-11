@@ -25,6 +25,7 @@ src/shared/     UI の部品・HTTP・utils・設定
 ```
 
 import は上から下への一方向だけ。slice の外からは `index.ts`（サーバーにだけ置く物は `index.server.ts`）だけを読めます。
+adapter は `index.adapters.ts` から出し `src/_app` だけが読めます。
 関所・データの流れ・試験・版は [docs/architecture.ja.md](docs/architecture.ja.md) にあります。
 
 ## コマンド

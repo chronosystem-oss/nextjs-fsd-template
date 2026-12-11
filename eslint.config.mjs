@@ -71,6 +71,13 @@ export default defineConfig([
               disallow: { to: { element: { types: { anyOf: ENTRY_GUARDED }, fileInternalPath: PUBLIC_ENTRY } } },
               message: 'Import a slice through its public index.ts (or index.server.ts).',
             })),
+            // Adapters are wired only by the composition root in src/_app.
+            {
+              from: { element: { type: 'app' } },
+              allow: {
+                to: { element: { types: { anyOf: ['widget', 'feature'] }, fileInternalPath: 'index.adapters.ts' } },
+              },
+            },
             // Global styles are imported once by the root layout.
             {
               from: { element: { type: 'route' } },
@@ -83,6 +90,28 @@ export default defineConfig([
             },
             // Last match wins: files inside one slice may import each other freely.
             { allow: { dependency: { relationship: { to: 'internal' } } } },
+            // ...except that UI and models reach adapters only through a port, never by import.
+            {
+              from: { element: { types: { anyOf: ['widget', 'feature'] }, fileInternalPath: '{ui,model}/**' } },
+              disallow: {
+                to: {
+                  element: { types: { anyOf: ['widget', 'feature'] }, fileInternalPath: '{api/**,index.adapters.ts}' },
+                },
+              },
+              message: 'Depend on the port; adapters are wired in src/_app.',
+            },
+            ...[
+              { element: { types: { anyOf: ['widget', 'feature'] }, fileInternalPath: '{ui,model}/**' } },
+              { element: { type: 'entity' } },
+            ].map((from) => ({
+              from,
+              // A port may name the transport's error type; only runtime imports are banned.
+              disallow: {
+                dependency: { kind: 'value' },
+                to: { element: { type: 'shared', captured: { slice: 'api' } } },
+              },
+              message: 'Only api segments use the HTTP client.',
+            })),
           ],
         },
       ],
@@ -165,7 +194,7 @@ export default defineConfig([
   },
   {
     // Server use cases know nothing about HTTP; route handlers translate results to responses.
-    files: [`src/_app/api-routes/**/*-service.${EXT}`],
+    files: [`src/_app/api-routes/use-cases/**/*.${EXT}`],
     ignores: ['**/*.test.*'],
     rules: {
       'no-restricted-globals': [
@@ -174,10 +203,31 @@ export default defineConfig([
         { name: 'Request', message: 'Take parsed values, not the HTTP request.' },
         { name: 'fetch', message: 'Reach the outside world through a port.' },
       ],
+      'no-restricted-properties': [
+        'error',
+        ...['globalThis', 'window', 'self'].map((object) => ({
+          object,
+          property: 'fetch',
+          message: 'Reach the outside world through a port.',
+        })),
+      ],
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['next', 'next/*'], message: 'Server use cases are framework-free.' }] },
+        {
+          patterns: [
+            { group: ['next', 'next/*'], message: 'Server use cases are framework-free.' },
+            { group: transport, message: 'Reach the outside world through a port.' },
+          ],
+        },
       ],
+    },
+  },
+  {
+    // Branded values come only from their parse functions; a cast would skip the check.
+    files: [`**/*.{ts,tsx,mts,cts}`],
+    ignores: [...toolingFiles, '**/*.test.*'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
     },
   },
   globalIgnores([

@@ -6,7 +6,7 @@ import { useId, useReducer, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { taskKeys, TITLE_MAX_LENGTH } from '@/entities/task'
-import { AlertIcon, Button, useLifecycleSignal } from '@/shared/ui'
+import { AlertIcon, Button } from '@/shared/ui'
 
 import { addTask } from '../model/add-task'
 import { formReducer, initialForm } from '../model/form'
@@ -16,7 +16,6 @@ export function AddTaskForm() {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
   const creator = useTaskCreator()
-  const lifecycle = useLifecycleSignal()
   const [state, dispatch] = useReducer(formReducer, initialForm)
   const errorId = useId()
   const error = state.kind === 'editing' ? state.error : null
@@ -25,12 +24,9 @@ export function AddTaskForm() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     dispatch({ type: 'submitted' })
-    const result = await addTask(creator, state.title, lifecycle())
-    if (!result.ok) {
-      // The form is gone: there is nobody to tell.
-      if (result.error.kind === 'save' && result.error.reason === 'cancelled') return
-      return dispatch({ type: 'failed', error: result.error })
-    }
+    // A write outlives the form (like applicationScope): leaving the page must not drop the task.
+    const result = await addTask(creator, state.title)
+    if (!result.ok) return dispatch({ type: 'failed', error: result.error })
     await queryClient.invalidateQueries({ queryKey: taskKeys.all })
     dispatch({ type: 'saved' })
     toast.success(t('saved'))

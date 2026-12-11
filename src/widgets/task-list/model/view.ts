@@ -12,7 +12,7 @@ export type ListView =
   | { kind: 'no-match'; query: string }
   | { kind: 'ready'; tasks: Task[] }
 
-// A cancelled load is superseded by the next one, so it shows as loading rather than as an error.
+// TanStack Query reverts a cancelled fetch instead of storing its error; if one slips through, it is not a failure.
 function failureOf(error: ApiError): LoadFailure | null {
   switch (error.kind) {
     case 'cancelled':

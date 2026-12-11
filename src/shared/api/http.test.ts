@@ -48,7 +48,7 @@ describe('requestJson', () => {
     expect(await pending).toEqual({ ok: false, error: { kind: 'cancelled' } })
   })
 
-  it('reports cancelled, not timeout, when both happened', async () => {
+  it('reports cancelled for a signal aborted before the request starts', async () => {
     const scope = new AbortController()
     scope.abort()
     expect(await requestJson(URL, Thing, { signal: scope.signal, timeoutMs: 1 })).toEqual({

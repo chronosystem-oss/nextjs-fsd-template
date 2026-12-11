@@ -31,6 +31,7 @@ flowchart TD
 
 - Imports flow downward only. Upward imports and imports between two slices of the same layer fail lint.
 - Outside a slice, import only its `index.ts`, or `index.server.ts` for server-only code.
+- A slice's adapters are exported from `index.adapters.ts`, which only `src/_app` may import.
 - Route files in `app/` only re-export from `src/_pages` or `src/_app`.
 
 ### Placement with Next.js
@@ -54,7 +55,7 @@ This follows the [FSD guide for Next.js](https://feature-sliced.design/docs/guid
 | Files outside the layers | Nothing | `boundaries/no-unknown-files` |
 | Server and client | JSON-serializable props only | Client component props are plain DTO types |
 | Server-only code | Nothing | `import 'server-only'`; `next build` fails if the client imports it |
-| Outside world (API, clock, storage) | Port interfaces | Adapters live in a slice's `api` segment. Use cases in `model` and entities cannot import `shared/api` or `../api` |
+| Outside world (API, clock, storage) | Port interfaces | Adapters live in a slice's `api` segment. `ui` and `model` cannot import any `api` segment, `index.adapters.ts` or the `shared/api` runtime, by any path (`boundaries/dependencies`) |
 | Incoming data | zod-validated types | Parsed at every route handler and API response |
 | File size | 300 lines per file | `scripts/check-lines.mjs`. Exceptions need a reason, and the list may only shrink |
 
@@ -78,13 +79,13 @@ flowchart LR
 | List widget → server | `TaskReader` (`widgets/task-list/model/port.ts`) | `httpTaskReader` | MSW, Playwright route stubs |
 | Add task → server | `TaskCreator` (`features/add-task/model/add-task.ts`) | `httpTaskCreator` | Fake port in unit and component tests |
 | Remove task → server | `TaskRemover` (`features/remove-task/model/remove-task.ts`) | `httpTaskRemover` | Fake port |
-| Server use case → storage | `TaskStore` (`_app/api-routes/task-service.ts`) | `memoryTaskStore` | Fake store |
+| Server use case → storage | `TaskStore` (`_app/api-routes/use-cases/task-service.ts`) | `memoryTaskStore` | Fake store |
 | Server use case → time and ids | `Clock`, `IdGenerator` (`shared/lib/clock.ts`) | `systemClock`, `randomIds` | Fixed clock, sequential ids |
 | Route handler → server use case | `TaskService` | `createTaskService(deps)` | Service tests with fakes |
 
-- UI reads ports with `usePort` from context. It cannot import its own `api` segment (lint).
+- UI reads ports with `usePort` from context. It cannot import an adapter by any path (lint).
 - A missing provider throws with the port's name, so a wiring mistake fails at once.
-- Server use cases return `Result`s and know nothing about HTTP. They cannot use `Request`, `Response`, `fetch` or `next/*` (lint).
+- Server use cases live in `src/_app/api-routes/use-cases/`. They return `Result`s and know nothing about HTTP: `Request`, `Response`, `fetch` (also through `globalThis`), `next/*` and `shared/api` fail lint there, whatever the file is called.
 
 ## Value objects
 
@@ -95,7 +96,8 @@ flowchart LR
 | `Task` | `TaskSchema`, `newTask` | Branded fields, UTC ISO timestamp |
 
 They are zod branded types: a plain `string` does not type-check where a `TaskTitle` is expected, so unchecked input
-cannot reach a port. Unit tests assert this with `@ts-expect-error` and `expectTypeOf`.
+cannot reach a port. Unit tests assert this with `@ts-expect-error` and `expectTypeOf`. Casts such as
+`'x' as TaskTitle` fail lint (`consistent-type-assertions`) outside tests; `as const` stays allowed.
 
 ## Types instead of conventions
 
@@ -130,14 +132,16 @@ Async code follows the same ideas as Kotlin coroutines.
 | Kotlin coroutines | This template |
 | --- | --- |
 | `suspend fun` | `async` functions returning `Promise<Result<…>>` |
-| `viewModelScope` (cancelled when the screen goes away) | `useLifecycleSignal()` and TanStack Query's `signal`: work stops when the component unmounts |
+| `viewModelScope` (cancelled when the screen goes away) | TanStack Query's `signal`: a read stops when its query is no longer needed |
 | `Job.cancel()`, `CancellationException` | `AbortSignal`; the client maps it to `ApiError` `cancelled`, the server store rejects with `AbortError` |
 | `withTimeout` | Every request aborts after `REQUEST_TIMEOUT_MS` (10 s) and reports `timeout` |
-| Application scope for work that outlives a screen | Undo runs without the row's signal, bounded only by the timeout |
+| `applicationScope` / `NonCancellable` for writes | Add, remove and undo are not tied to a component: leaving the screen or hiding the row does not drop them. Only the timeout bounds them |
 | `StateFlow` | TanStack Query cache and `useReducer` state |
 
 - Every port method takes an optional `signal`. Route handlers pass `request.signal` down to the store.
-- A cancelled request shows nothing: the caller has left. A cancelled list refetch keeps the data on screen.
+- When the client goes away mid-request, the route answers 499 instead of logging a 500 (`answer`).
+- TanStack Query reverts a cancelled fetch, so the list keeps its data on screen.
+- `NEXT_PUBLIC_REQUEST_TIMEOUT_MS` that is not a positive number falls back to 10 s (`parseTimeoutMs`).
 - A timeout is shown at once with Try again. Only HTTP 5xx is retried automatically, once (`shouldRetry`).
 - New `ApiError` kinds are type errors at every `switch` until they are handled.
 - `src/_app/ports.test.ts` checks with `EveryMethodTakesSignal` that every async port accepts a signal. A port added without one fails `pnpm typecheck`.
@@ -151,9 +155,9 @@ Async code follows the same ideas as Kotlin coroutines.
 | Adapters | Vitest with MSW | Parse failure, HTTP error, offline, timeout, cancelled, 204 |
 | Screens | Playwright (Chromium and WebKit) | Every state of the sample screen |
 | Server use cases | Vitest with a fake store, fixed clock and sequential ids | Create, restore and remove with every error |
-| Components | Vitest, jsdom, Testing Library with a fake port | Add task form: success, field error, offline, missing provider |
+| Components | Vitest, jsdom, Testing Library with a fake port | Add task form and remove button: success, field error, offline, missing provider, a write survives unmount |
 | Messages | Vitest | Same keys and placeholders in every locale |
-| Gates | Vitest running ESLint | Wrong imports, enums and non-exhaustive switches fail; allowed imports pass |
+| Gates | Vitest running ESLint | Wrong imports, adapter imports by any path, casts, enums and non-exhaustive switches fail; allowed imports pass |
 
 ## Sample screen
 

@@ -4,12 +4,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
 
-import { httpTaskCreator, TaskCreatorProvider } from '@/features/add-task'
-import { httpTaskRemover, TaskRemoverProvider } from '@/features/remove-task'
+import { TaskCreatorProvider } from '@/features/add-task'
+import { httpTaskCreator } from '@/features/add-task/index.adapters'
+import { TaskRemoverProvider } from '@/features/remove-task'
+import { httpTaskRemover } from '@/features/remove-task/index.adapters'
 import { shouldRetry } from '@/shared/api'
 import { TOAST_DURATION_MS } from '@/shared/config'
 import { CheckIcon } from '@/shared/ui'
-import { httpTaskReader, TaskReaderProvider } from '@/widgets/task-list'
+import { TaskReaderProvider } from '@/widgets/task-list'
+import { httpTaskReader } from '@/widgets/task-list/index.adapters'
 
 // Toasts look the same on every screen: dark, bottom center, fixed duration.
 const toastClasses = {

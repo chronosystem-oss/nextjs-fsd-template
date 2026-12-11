@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { taskKeys, type Task } from '@/entities/task'
-import { Button, TrashIcon, useLifecycleSignal } from '@/shared/ui'
+import { Button, TrashIcon } from '@/shared/ui'
 
 import { useTaskRemover } from './port'
 import { removeTask, undoRemove } from '../model/remove-task'
@@ -15,17 +15,18 @@ export function RemoveTaskButton({ task }: { task: Task }) {
   const t = useTranslations('tasks')
   const queryClient = useQueryClient()
   const remover = useTaskRemover()
-  const lifecycle = useLifecycleSignal()
   const [pending, setPending] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: taskKeys.all })
 
   async function onClick() {
     setPending(true)
-    const result = await removeTask(remover, task, lifecycle())
+    // A write outlives the row (like applicationScope): a search that hides the row must not undo the click.
+    const result = await removeTask(remover, task)
     if (!result.ok) {
-      if (result.error === 'cancelled') return
       setPending(false)
-      return void toast.error(t(`errors.${result.error}`))
+      // Nothing cancels this write, so `cancelled` has no copy to show.
+      if (result.error !== 'cancelled') toast.error(t(`errors.${result.error}`))
+      return
     }
     // Stay pending until the row is gone, so a second click cannot send a second DELETE.
     await refresh()

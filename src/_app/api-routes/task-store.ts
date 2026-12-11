@@ -2,7 +2,7 @@ import 'server-only'
 
 import type { Task, TaskId } from '@/entities/task'
 
-import type { TaskStore } from './task-service'
+import type { TaskStore } from './use-cases/task-service'
 
 // In-memory adapter for the sample. Replace with a real database adapter per product.
 const tasks = new Map<TaskId, Task>()

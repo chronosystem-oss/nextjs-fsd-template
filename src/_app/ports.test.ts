@@ -5,7 +5,7 @@ import type { TaskRemover } from '@/features/remove-task'
 import type { EveryMethodTakesSignal } from '@/shared/lib'
 import type { TaskReader } from '@/widgets/task-list'
 
-import type { TaskService, TaskStore } from './api-routes/task-service'
+import type { TaskService, TaskStore } from './api-routes/use-cases/task-service'
 
 // Every async port must be cancellable, as every suspend call runs inside a coroutine scope.
 // A port added without a signal parameter fails this file at typecheck time.

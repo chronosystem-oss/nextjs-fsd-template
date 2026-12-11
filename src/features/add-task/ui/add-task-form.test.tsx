@@ -67,20 +67,25 @@ describe('AddTaskForm', () => {
     expect(field().value).toBe('Ship it')
   })
 
-  it('cancels the save when the form unmounts mid-request', async () => {
+  it('finishes the save when the form unmounts mid-request', async () => {
     let received: AbortSignal | undefined
+    let finish: () => void = () => {}
     const port: TaskCreator = {
-      create: (_title, signal) => {
+      create: (title, signal) => {
         received = signal
-        return new Promise((resolve) => signal?.addEventListener('abort', () => resolve(err('cancelled'))))
+        return new Promise((resolve) => {
+          const id = parseTaskId('t1')
+          if (id.ok) finish = () => resolve(ok(newTask(id.value, title, new Date(Date.UTC(2026, 11, 11)))))
+        })
       },
     }
     const { unmount } = renderForm(port)
     fireEvent.change(field(), { target: { value: 'Ship it' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(received).toBeDefined())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Adding…' })).toBeDefined())
     unmount()
-    expect(received?.aborted).toBe(true)
+    expect(received?.aborted ?? false).toBe(false)
+    finish()
   })
 
   it('fails loudly when the port is not wired', () => {

@@ -31,6 +31,7 @@ flowchart TD
 
 - import は上から下への一方向だけ。逆向きと 同じ層の別の slice への import は lint で落ちる
 - slice の外からは `index.ts`（サーバーにだけ置く物は `index.server.ts`）だけを import できる
+- slice の adapter は `index.adapters.ts` から出す。読めるのは `src/_app` だけ
 - `app/` の route は `src/_pages` か `src/_app` から re-export するだけ
 
 ### Next.js との置き方
@@ -54,7 +55,7 @@ flowchart TD
 | 層の外の file | 無し | `boundaries/no-unknown-files` |
 | Server と Client | JSON にできる props だけ | Client の部品の props は DTO の型にする |
 | サーバーにだけ置く物 | 無し | `import 'server-only'`。ブラウザ側で読むと `next build` が落ちる |
-| 外への口（API・時計・保存） | port の interface | adapter は slice の `api` に置く。`model` の use case と entities は `shared/api` と `../api` を読めない |
+| 外への口（API・時計・保存） | port の interface | adapter は slice の `api` に置く。`ui` と `model` は どの道筋でも `api`・`index.adapters.ts`・`shared/api` の実体を読めない（`boundaries/dependencies`） |
 | 外から入る値 | zod で検査した型 | route handler と API の応答で parse する |
 | file の大きさ | 1 file 300 行 | `scripts/check-lines.mjs`。例外は理由付きで 一覧は減らす向きにだけ変える |
 
@@ -77,13 +78,13 @@ flowchart LR
 | 一覧の widget → サーバー | `TaskReader`（`widgets/task-list/model/port.ts`） | `httpTaskReader` | MSW・Playwright の route の差し替え |
 | タスクの追加 → サーバー | `TaskCreator`（`features/add-task/model/add-task.ts`） | `httpTaskCreator` | 単体と部品の試験の fake の port |
 | タスクの削除 → サーバー | `TaskRemover`（`features/remove-task/model/remove-task.ts`） | `httpTaskRemover` | fake の port |
-| サーバーの use case → 保存 | `TaskStore`（`_app/api-routes/task-service.ts`） | `memoryTaskStore` | fake の store |
+| サーバーの use case → 保存 | `TaskStore`（`_app/api-routes/use-cases/task-service.ts`） | `memoryTaskStore` | fake の store |
 | サーバーの use case → 時刻と id | `Clock`・`IdGenerator`（`shared/lib/clock.ts`） | `systemClock`・`randomIds` | 固定の時計・連番の id |
 | route handler → サーバーの use case | `TaskService` | `createTaskService(deps)` | fake を使った service の試験 |
 
-- UI は context から `usePort` で port を読む。自分の `api` を直に import すると lint で落ちる
+- UI は context から `usePort` で port を読む。adapter をどの道筋で import しても lint で落ちる
 - provider を差し忘れると port の名前付きで例外になり 配線の誤りがすぐ分かる
-- サーバーの use case は `Result` を返し HTTP を知らない。`Request`・`Response`・`fetch`・`next/*` を使うと lint で落ちる
+- サーバーの use case は `src/_app/api-routes/use-cases/` に置く。`Result` を返し HTTP を知らない。file の名前によらず `Request`・`Response`・`fetch`（`globalThis` 経由も）・`next/*`・`shared/api` を使うと lint で落ちる
 
 ## 値オブジェクト
 
@@ -95,6 +96,7 @@ flowchart LR
 
 zod の brand 付きの型なので `TaskTitle` を求める所にただの `string` を渡すと型の誤りになる。検査していない値は port に届かない。
 単体の試験で `@ts-expect-error` と `expectTypeOf` を使って確かめている。
+`'x' as TaskTitle` のような cast は試験の外では lint で落ちる（`consistent-type-assertions`）。`as const` は使える。
 
 ## 決まりを型と lint で守る
 
@@ -129,14 +131,16 @@ flowchart LR
 | Kotlin のコルーチン | この雛形 |
 | --- | --- |
 | `suspend fun` | `Promise<Result<…>>` を返す `async` 関数 |
-| `viewModelScope`（画面が消えたら止まる） | `useLifecycleSignal()` と TanStack Query の `signal`。部品が消えたら止まる |
+| `viewModelScope`（画面が消えたら止まる） | TanStack Query の `signal`。要らなくなった読み込みは止まる |
 | `Job.cancel()`・`CancellationException` | `AbortSignal`。ブラウザ側は `ApiError` の `cancelled` に・サーバーの store は `AbortError` で止まる |
 | `withTimeout` | どの要求も `REQUEST_TIMEOUT_MS`（10 秒）で止め `timeout` を返す |
-| 画面より長く生きる仕事の application scope | Undo は行の `signal` に縛らず 制限時間だけで止める |
+| 書き込みの `applicationScope`・`NonCancellable` | 追加・削除・Undo は部品に縛らない。画面を離れても行が隠れても落とさない。止めるのは制限時間だけ |
 | `StateFlow` | TanStack Query の cache と `useReducer` の state |
 
 - port の関数は全部 `signal` を受ける。route handler は `request.signal` を store まで渡す
-- 取り消した要求は何も出さない（呼んだ側はもう居ない）。一覧の取り直しを取り消してもデータは残す
+- 要求の途中で相手が去ったら route は 500 を log に出さず 499 を返す（`answer`）
+- TanStack Query は取り消した取り直しを元に戻すので 一覧のデータは残る
+- `NEXT_PUBLIC_REQUEST_TIMEOUT_MS` が正の数でなければ 10 秒に戻す（`parseTimeoutMs`）
 - 時間切れはすぐ「やり直す」付きで出す。自動のやり直しは HTTP の 5xx を 1 回だけ（`shouldRetry`）
 - `ApiError` に種類を足すと 扱うまで全部の `switch` が型の誤りになる
 - `src/_app/ports.test.ts` が `EveryMethodTakesSignal` で 非同期の port が全部 `signal` を受けることを確かめる。`signal` の無い port を足すと `pnpm typecheck` が落ちる
@@ -150,9 +154,9 @@ flowchart LR
 | adapter | Vitest と MSW | parse の失敗・HTTP の誤り・オフライン・時間切れ・取り消し・204 |
 | 画面 | Playwright（Chromium と WebKit） | 見本の画面の全状態 |
 | サーバーの use case | Vitest と fake の store・固定の時計・連番の id | 作成・戻す・削除と全部の誤り |
-| 部品 | Vitest・jsdom・Testing Library と fake の port | 追加のフォーム: 成功・入力の誤り・オフライン・provider の差し忘れ |
+| 部品 | Vitest・jsdom・Testing Library と fake の port | 追加のフォームと削除のボタン: 成功・入力の誤り・オフライン・provider の差し忘れ・部品が消えても書き込みは終わる |
 | 文言 | Vitest | どの言語も key と差し込みの名前が同じ |
-| 関所 | Vitest から ESLint を流す | 誤った import・enum・網羅していない switch は落ち 許した import は通る |
+| 関所 | Vitest から ESLint を流す | 誤った import・どの道筋の adapter の import・cast・enum・網羅していない switch は落ち 許した import は通る |
 
 ## 見本の画面
 
