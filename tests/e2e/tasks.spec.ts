@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * tasks.spec.ts
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 import { expect, test } from '@playwright/test'
 
 import { replyToList, SAMPLE } from './fixtures'

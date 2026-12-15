@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * lib.test.mjs
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 import { describe, expect, it } from 'vitest'
 
 import { branchOf, buildNotes, isNewer, parseMerges, parseVersion, summarizeTests, tagOf } from './lib.mjs'

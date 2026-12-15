@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * http.test.ts
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 import { delay, http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'

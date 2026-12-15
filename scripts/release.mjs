@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * release.mjs
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 // Releases in two steps, because main only changes through pull requests:
 //   pnpm release prepare <x.y.z>  bump package.json on release/v<x.y.z>, run the checks, open a PR
 //   pnpm release publish          after the PR is merged: run the checks, tag main, create the GitHub Release
