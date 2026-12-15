@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * skeleton-list.tsx
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 const WIDTHS = ['62%', '48%', '70%', '40%']
 
 export function SkeletonList({ label }: { label: string }) {

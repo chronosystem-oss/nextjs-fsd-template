@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * lib.mjs
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 // Pure parts of the release script, kept apart so they can be unit tested.
 
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/

@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * check-lines.mjs
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 // Fails when a source file grows past the line limit. Split it by feature or use case instead.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'

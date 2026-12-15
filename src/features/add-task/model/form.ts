@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * form.ts
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 import type { TitleError } from '@/entities/task'
 import { assertNever } from '@/shared/lib'
 

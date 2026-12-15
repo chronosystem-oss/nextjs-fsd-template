@@ -1,3 +1,12 @@
+/*
+ * nextjs-fsd-template
+ * state-message.tsx
+ *
+ * Created by Kimiharu Miyakoshi on 2026/12/11.
+ * Copyright © 2003-2026 Chronosystem Co., Ltd.
+ * SPDX-License-Identifier: MIT OR Apache-2.0
+ */
+
 import type { ReactNode } from 'react'
 
 type Props = { icon: ReactNode; title: string; hint?: string; action?: ReactNode; role?: 'alert' | 'status' }
