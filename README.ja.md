@@ -35,7 +35,7 @@ adapter は `index.adapters.ts` から出し `src/_app` だけが読めます。
 ```sh
 pnpm install
 pnpm dev        # http://localhost:3500/en/tasks
-pnpm check      # format・lint・typecheck・単体の試験・関所の試験・行数の上限
+pnpm check      # 公開前の点検（gitleaks が要る）・format・lint・typecheck・単体の試験・関所の試験・行数の上限
 pnpm e2e        # build・起動・Playwright
 ```
 

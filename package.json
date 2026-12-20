@@ -18,8 +18,9 @@
     "test": "vitest run",
     "test:boundaries": "vitest run --config vitest.boundaries.config.ts",
     "check:lines": "node scripts/check-lines.mjs",
+    "check:publish": "bash scripts/check_publish.sh",
     "check:signatures": "python3 scripts/check_source_signatures.py --all --product nextjs-fsd-template --license \"MIT OR Apache-2.0\"",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:boundaries && pnpm check:lines && pnpm check:signatures",
+    "check": "pnpm check:publish && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:boundaries && pnpm check:lines && pnpm check:signatures",
     "e2e": "playwright test",
     "release": "node scripts/release.mjs"
   },
