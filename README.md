@@ -52,7 +52,7 @@ See [docs/architecture.md](docs/architecture.md) for the gates, data flow, tests
 ```sh
 pnpm install
 pnpm dev        # http://localhost:3500/en/tasks
-pnpm check      # format, lint, typecheck, unit tests, gate tests, line limit
+pnpm check      # publish check (needs gitleaks), format, lint, typecheck, unit tests, gate tests, line limit
 pnpm e2e        # build, start and run Playwright
 ```
 
