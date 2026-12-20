@@ -39,7 +39,7 @@ pnpm check      # 公開前の点検（gitleaks が要る）・format・lint・t
 pnpm e2e        # build・起動・Playwright
 ```
 
-PR の前に `pnpm check` を流します（UI を変えたときは `pnpm e2e` も）。
+PR の前に `pnpm check` を流します（UI を変えたときは `pnpm e2e` も）。一度 `lefthook install` すると push の前に毎回 `pnpm check` が流れます。
 
 ## リリース
 

@@ -1,0 +1,5 @@
+# Local gate (lefthook). Install once: `lefthook install`. GitHub Actions are not used.
+pre-push:
+  commands:
+    check:
+      run: pnpm check

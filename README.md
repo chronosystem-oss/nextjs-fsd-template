@@ -56,7 +56,7 @@ pnpm check      # publish check (needs gitleaks), format, lint, typecheck, unit 
 pnpm e2e        # build, start and run Playwright
 ```
 
-Run `pnpm check` (and `pnpm e2e` for UI changes) before opening a pull request.
+Run `pnpm check` (and `pnpm e2e` for UI changes) before opening a pull request. `lefthook install` once runs `pnpm check` before every push.
 
 ## Releasing
 
